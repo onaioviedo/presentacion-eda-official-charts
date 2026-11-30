@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Official Charts 2005–2025 · Obtención de datos y EDA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14161a; --soft:#5b616b; --line:#e4e6ea; --bg:#fbfaf7; --card:#ffffff;
+    --blue:#257de0; --blue-2:#e8f1fc; --red:#e0483b; --gold:#f2b632;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--ink);font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+  .deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .slide{
+    position:absolute;width:min(100vw,177.78vh);height:min(56.25vw,100vh);
+    background:var(--bg);padding:4.2% 5.5% 5%;display:none;flex-direction:column;overflow:hidden;
+  }
+  .slide.active{display:flex;animation:in .35s ease}
+  @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .kicker{font-family:"JetBrains Mono",monospace;font-size:clamp(10px,1.05vw,15px);color:var(--blue);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.8em}
+  h1{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(28px,4.6vw,76px);line-height:1.02;letter-spacing:-.02em}
+  h2{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(20px,2.7vw,44px);line-height:1.08;letter-spacing:-.015em;margin-bottom:.7em}
+  h3{font-family:"Space Grotesk",sans-serif;font-size:clamp(13px,1.35vw,21px);margin-bottom:.45em}
+  p,li{font-size:clamp(11px,1.22vw,19px);line-height:1.5;color:#2b2f36}
+  ul{padding-left:1.1em} li{margin:.3em 0}
+  li::marker{color:var(--blue)}
+  code,.mono{font-family:"JetBrains Mono",monospace;font-size:.88em;background:var(--blue-2);color:#164f92;padding:.08em .35em;border-radius:4px}
+  .grid{display:grid;gap:2.2%;flex:1;min-height:0;align-items:start}
+  .grid>figure{align-self:stretch}
+  .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g-wide{grid-template-columns:1.05fr 1.35fr}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5% 6%}
+  .num{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(24px,3.6vw,60px);line-height:1;color:var(--blue)}
+  .num.red{color:var(--red)}
+  .lbl{font-size:clamp(10px,1vw,16px);color:var(--soft);margin-top:.35em}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6%;margin-bottom:2.2%}
+  .stats .card{padding:4% 7%}
+  figure{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.6%;display:flex;flex-direction:column;min-height:0}
+  figure img{width:100%;height:100%;object-fit:contain;min-height:0;flex:1}
+  figcaption{font-size:clamp(9px,.95vw,15px);color:var(--soft);margin-top:.5em;line-height:1.4}
+  .flow{display:flex;align-items:stretch;gap:1.2%;margin:1% 0 2.4%}
+  .step{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:2% 2.2%;position:relative}
+  .step>b{display:block;font-family:"JetBrains Mono",monospace;font-size:clamp(9px,.9vw,14px);color:var(--blue);margin-bottom:.3em}
+  .step p{font-size:clamp(10px,1.05vw,17px)}
+  .tag{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:clamp(9px,.9vw,14px);border:1px solid var(--line);background:#fff;border-radius:99px;padding:.2em .7em;margin:.15em .2em .15em 0}
+  table{border-collapse:collapse;width:100%;font-size:clamp(10px,1.05vw,17px)}
+  td,th{text-align:left;padding:.42em .5em;border-bottom:1px solid var(--line)}
+  th{font-family:"JetBrains Mono",monospace;font-weight:500;color:var(--soft);font-size:.82em;text-transform:uppercase;letter-spacing:.05em}
+  td.r,th.r{text-align:right}
+  .note{font-size:clamp(9px,.95vw,15px);color:var(--soft);margin-top:auto;padding-top:1.2%}
+  /* portada */
+  .cover{background:var(--ink);color:#fff;justify-content:space-between}
+  .cover p{color:#b9bec7}
+  .cover .kicker{color:var(--gold)}
+  .bars{display:flex;align-items:flex-end;gap:.6%;height:30%}
+  .bars span{flex:1;background:var(--blue);border-radius:3px 3px 0 0;opacity:.9}
+  .bars span:nth-child(5n){background:var(--gold)}
+  .section{background:var(--blue);color:#fff;justify-content:flex-end}
+  .section .kicker{color:#cfe2fa} .section p{color:#e6f0fc;max-width:60%}
+  .section .big{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(60px,12vw,200px);line-height:.8;opacity:.25;position:absolute;top:6%;right:5%}
+  /* nav */
+  .bar{position:fixed;left:0;bottom:0;height:4px;background:var(--blue);transition:width .3s;z-index:5}
+  .ctr{position:fixed;right:14px;bottom:12px;font-family:"JetBrains Mono",monospace;font-size:12px;color:#8a909a;z-index:5;background:rgba(20,22,26,.75);padding:3px 8px;border-radius:6px}
+  .navbtn{position:fixed;top:50%;transform:translateY(-50%);z-index:5;background:rgba(20,22,26,.55);color:#fff;border:0;width:38px;height:56px;border-radius:8px;font-size:22px;cursor:pointer;opacity:.25;transition:opacity .2s}
+  .navbtn:hover{opacity:.9}.prev{left:8px}.next{right:8px}
+  .two-col-list{columns:2;column-gap:5%}
+  .hl{background:linear-gradient(transparent 60%,#ffe9a8 60%)}
+  @media print{.navbtn,.ctr,.bar{display:none}.slide{display:flex!important;position:relative;page-break-after:always}}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 0 · PORTADA -->
+<section class="slide cover">
+  <div>
+    <div class="kicker">Proyecto · Obtención de datos y EDA</div>
+    <h1>Las listas de fin de año<br>del Reino Unido, 2005–2025</h1>
+    <p style="margin-top:1.2em;max-width:62%">Web scraping de Official Charts + API de Deezer → un único dataset de 2.100 canciones para analizar artistas, sellos, longevidad y reentradas.</p>
+  </div>
+  <div class="bars" aria-hidden="true">
+    <span style="height:38%"></span><span style="height:52%"></span><span style="height:44%"></span><span style="height:61%"></span><span style="height:73%"></span><span style="height:58%"></span><span style="height:49%"></span><span style="height:66%"></span><span style="height:80%"></span><span style="height:71%"></span><span style="height:55%"></span><span style="height:63%"></span><span style="height:90%"></span><span style="height:76%"></span><span style="height:68%"></span><span style="height:84%"></span><span style="height:59%"></span><span style="height:95%"></span><span style="height:72%"></span><span style="height:86%"></span><span style="height:100%"></span>
+  </div>
+  <p class="mono" style="background:none;color:#8a909a;padding:0">Onai Oviedo · Alex Negre — DAW-BIO / Big Data &amp; IA</p>
+</section>
+
+<!-- 1 · DE QUÉ VA -->
+<section class="slide">
+  <div class="kicker">01 · De qué va el EDA</div>
+  <h2>¿Qué nos dicen 21 años de éxitos británicos?</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>El dataset</h3>
+      <ul>
+        <li>Lista de <b>singles de fin de año</b> de Official Charts: el top 100 de cada año.</li>
+        <li><b>2005 → 2025</b>: 21 listas × 100 posiciones = <b>2.100 filas</b>.</li>
+        <li>Dos fuentes: <b>web scraping</b> (datos de la lista) y <b>API de Deezer</b> (datos de la canción y del artista).</li>
+        <li>Unidas por <code>titulo</code> + <code>artista</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Preguntas que queremos responder</h3>
+      <ul>
+        <li>¿Cuántos <b>artistas distintos</b> hay?</li>
+        <li>¿Quiénes son los <b>artistas más destacados</b>?</li>
+        <li>¿Qué <b>sellos (labels)</b> dominan?</li>
+        <li>¿Cuáles son las <b>canciones más longevas</b>?</li>
+        <li>¿Cuántas veces entra una canción en el top y cuántas <b>reentra</b>?</li>
+        <li>Extra: ¿las canciones de éxito son <b>cada vez más cortas</b>?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · WEB SCRAPING -->
+<section class="slide">
+  <div class="kicker">02 · Web scraping</div>
+  <h2>De dónde: officialcharts.com</h2>
+  <p style="margin-bottom:1.2%"><code>https://www.officialcharts.com/charts/end-of-year-singles-chart/{año}0101/37501/</code> — una página por año, de 2005 a 2025.</p>
+  <div class="flow">
+    <div class="step"><b>1 · Petición</b><p><code>curl_cffi</code> con <code>impersonate="chrome"</code> para que la web nos trate como un navegador. <code>timeout=15</code> y <code>raise_for_status()</code>.</p></div>
+    <div class="step"><b>2 · Parseo</b><p><code>BeautifulSoup</code> busca el <code>&lt;script id="__NUXT_DATA__"&gt;</code>: la página es Nuxt y los datos van dentro en JSON.</p></div>
+    <div class="step"><b>3 · Resolver</b><p>El JSON está "aplanado": los valores son índices. Función <code>resolver()</code> para sacar el valor real de cada <code>track-info</code>.</p></div>
+    <div class="step"><b>4 · Ficha</b><p>Por cada canción se pide su <code>infoUrl</code> (botón "info") → <b>label</b>, <b>catálogo</b> y <b>primera fecha</b>.</p></div>
+    <div class="step"><b>5 · Guardar</b><p>Bloque por año en <code>officialcharts_2005_2025.csv</code>, con <code>try/except</code> por canción.</p></div>
+  </div>
+  <div class="grid g2" style="flex:0">
+    <div class="card"><h3>Campos obtenidos</h3>
+      <span class="tag">año</span><span class="tag">posicion</span><span class="tag">titulo</span><span class="tag">artista</span><span class="tag">pico</span><span class="tag">semanas</span><span class="tag">label</span><span class="tag">catalogo</span><span class="tag">primera_fecha</span>
+    </div>
+    <div class="card"><h3>Organización del trabajo</h3><p>Una <b>issue</b> por tarea y una <b>rama</b> por issue (<code>#id-3_inicio_web_scraping</code>, <code>#id-6_web_scraping_todas_paginas</code>…), con pull request a <code>main</code>.</p></div>
+  </div>
+</section>
+
+<!-- 3 · API -->
+<section class="slide">
+  <div class="kicker">03 · API</div>
+  <h2>De dónde: API pública de Deezer</h2>
+  <div class="grid g-wide">
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card">
+        <h3>¿Por qué Deezer?</h3>
+        <ul>
+          <li><b>Gratis, sin clave ni OAuth</b>: basta un GET a <code>api.deezer.com</code>.</li>
+          <li>JSON sencillo y límite razonable (~50 peticiones / 5 s).</li>
+          <li>Descartadas: <b>Spotify</b> (OAuth y endpoints recortados desde nov. 2024), <b>MusicBrainz</b> (1 pet./s), <b>Last.fm</b> (pide clave).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Endpoints</h3>
+        <table>
+          <tr><td><code>/search?q=…&amp;limit=5</code></td><td>buscar la canción</td></tr>
+          <tr><td><code>/album/{id}</code></td><td>sello, género, tipo, fecha</td></tr>
+          <tr><td><code>/artist/{id}</code></td><td>fans del artista</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Cómo se ha hecho</h3>
+      <ul>
+        <li>Se lee el CSV del scraping y se sacan las <b>1.522 canciones distintas</b> (de 2.100 filas): cada una se busca una sola vez.</li>
+        <li>Se busca <code>"artista título"</code> usando solo el <b>artista principal</b> (lo que va antes de <code>FT</code>, <code>X</code>, <code>&amp;</code>…).</li>
+        <li>De los 5 primeros resultados se coge el primero cuyo <b>título coincide</b>.</li>
+        <li>Se piden álbum y artista → <span class="tag">duracion_s</span><span class="tag">explicita</span><span class="tag">popularidad_deezer</span><span class="tag">genero</span><span class="tag">tipo_lanzamiento</span><span class="tag">fecha_lanzamiento</span><span class="tag">artista_fans</span></li>
+        <li><code>time.sleep(0.2)</code> entre peticiones para respetar el límite (~40 min).</li>
+        <li>Se guardan las respuestas originales en JSON y la tabla en CSV.</li>
+      </ul>
+      <p class="note"><b>Cambio de criterio:</b> la búsqueda avanzada <code>artist:"…" track:"…"</code> solo devolvía 12 resultados de 1.522, y los 12 eran incorrectos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · EDA SCRAPING -->
+<section class="slide">
+  <div class="kicker">04 · EDA de los datos del web scraping</div>
+  <h2>Un dataset limpio desde el origen</h2>
+  <div class="stats">
+    <div class="card"><div class="num">2.100</div><div class="lbl">filas (21 años × 100)</div></div>
+    <div class="card"><div class="num">10</div><div class="lbl">columnas → 9 tras borrar <code>indice</code></div></div>
+    <div class="card"><div class="num">0</div><div class="lbl">valores nulos</div></div>
+    <div class="card"><div class="num">0</div><div class="lbl">cadenas vacías o con espacios</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Qué se ha hecho</h3>
+      <ul>
+        <li>Carga en DataFrame y <b>copia de seguridad</b> (<code>df.copy()</code>).</li>
+        <li><code>shape</code>, <code>head()</code> e <code>info()</code> para ver tamaño y tipos.</li>
+        <li>Búsqueda de <b>vacíos que no son nulos</b>: <code>col.str.strip() == ''</code> en las columnas de texto.</li>
+        <li>Se borra <code>indice</code>: repite la información de <code>posicion</code>.</li>
+        <li>Se arregla la fecha vacía del scraping (issue <code>#id-9</code>).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Tipos de variable</h3>
+      <table>
+        <tr><th>Variable</th><th>Tipo</th></tr>
+        <tr><td>año, posicion, pico, semanas</td><td>numérica discreta</td></tr>
+        <tr><td>titulo, artista, catalogo</td><td>texto</td></tr>
+        <tr><td>label</td><td>categórica (311 sellos)</td></tr>
+        <tr><td>primera_fecha</td><td>fecha (dd/mm/aaaa)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · EDA API -->
+<section class="slide">
+  <div class="kicker">05 · EDA de los datos de la API</div>
+  <h2>Comprobar que Deezer devuelve <span class="hl">nuestra</span> canción</h2>
+  <div class="stats">
+    <div class="card"><div class="num">1.522</div><div class="lbl">canciones consultadas</div></div>
+    <div class="card"><div class="num">1.478</div><div class="lbl">encontradas (44 no)</div></div>
+    <div class="card"><div class="num red">37</div><div class="lbl">coincidencias incorrectas</div></div>
+    <div class="card"><div class="num">1.441</div><div class="lbl">con datos válidos (95 %)</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Validación: <code>coincidencia_correcta</code></h3>
+      <ul>
+        <li>Fuera versiones <b>karaoke, covers, tributos</b>, instrumentales o tonos ("in the style of", "made famous"…).</li>
+        <li>El artista coincide tras normalizar el texto (sin acentos ni signos) → correcta.</li>
+        <li>Casos especiales: <code>PINK → P!nk</code>, <code>ASAP ROCKY → A$AP Rocky</code>.</li>
+        <li>En las incorrectas se <b>vacían</b> las columnas de Deezer en lugar de borrar la fila.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Tipos y limpieza</h3>
+      <ul>
+        <li>Fechas con <code>pd.to_datetime</code>; Deezer pone <code>0000-00-00</code> o fechas futuras si no la sabe → se vacían.</li>
+        <li><code>Int64</code> para duración, popularidad y fans (admite nulos).</li>
+        <li><code>boolean</code> para <code>explicita</code>; <code>category</code> para género, tipo y sello.</li>
+        <li>Resultado: <b>1.522 × 15</b> con 81 filas sin datos de Deezer.</li>
+      </ul>
+      <p class="note">Limitación: popularidad y fans son <b>de hoy</b>, no del año de la lista.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · MERGE -->
+<section class="slide">
+  <div class="kicker">06 · Juntar los dos DataFrames</div>
+  <h2>Un <code style="font-size:.8em">merge</code> por título y artista</h2>
+  <div class="flow" style="flex:0">
+    <div class="step"><b>scraping</b><p><b>2.100 × 9</b><br>una fila por año y posición</p></div>
+    <div class="step" style="flex:.35;display:flex;align-items:center;justify-content:center;border:0;background:none"><p style="font-size:2em;color:var(--blue)">+</p></div>
+    <div class="step"><b>API preparada</b><p><b>1.522 × 15</b><br>una fila por canción</p></div>
+    <div class="step" style="flex:.35;display:flex;align-items:center;justify-content:center;border:0;background:none"><p style="font-size:2em;color:var(--blue)">→</p></div>
+    <div class="step" style="border-color:var(--blue)"><b>fusionado</b><p><b>2.100 × 22</b> → limpio <b>2.100 × 18</b><br>0 valores vacíos</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="card">
+      <h3>La unión</h3>
+      <p><code>how="left"</code>: se conservan las 2.100 filas de las listas.</p>
+      <p style="margin-top:.5em"><code>validate="many_to_one"</code>: una canción puede salir varios años, pero en Deezer solo una vez.</p>
+    </div>
+    <div class="card">
+      <h3>Columnas que sobran</h3>
+      <p><code>deezer_titulo</code>, <code>deezer_artista</code>, <code>sello_deezer</code> (repiten datos del scraping), <code>anio_lanzamiento</code> (sale de la fecha) y <code>coincidencia_correcta</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Imputación (111 filas)</h3>
+      <ul>
+        <li>Fans y género: los del <b>mismo artista</b> en otra fila.</li>
+        <li>Fecha: la <code>primera_fecha</code> de la lista.</li>
+        <li>Números: la <b>mediana</b>.</li>
+        <li>Resto: moda o <code>"desconocido"</code>.</li>
+        <li>Se marca en <code>datos_imputados</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · SECCIÓN GRÁFICAS -->
+<section class="slide section">
+  <div class="big">07</div>
+  <div class="kicker">07 · Gráficas del EDA</div>
+  <h1>Lo que muestran los datos</h1>
+  <p style="margin-top:1em">Barras, histogramas, boxplots, dispersión y mapa de calor, generados con matplotlib desde el DataFrame fusionado.</p>
+</section>
+
+<!-- 8 · ARTISTAS Y LABELS -->
+<section class="slide">
+  <div class="kicker">07 · Gráficas — artistas y sellos</div>
+  <h2>Ed Sheeran y Interscope, por delante</h2>
+  <div class="grid g2">
+    <figure><img src="img/barras_artista.png" alt="Artistas con más canciones en las listas"><figcaption><b>1.016 artistas distintos.</b> Ed Sheeran aparece 52 veces, más del doble que Coldplay (21).</figcaption></figure>
+    <figure><img src="img/barras_label.png" alt="Sellos con más canciones"><figcaption><b>311 sellos distintos.</b> Interscope (148), Columbia (134) y Atlantic (120) encabezan.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 9 · DURACIÓN -->
+<section class="slide">
+  <div class="kicker">07 · Gráficas — duración</div>
+  <h2>Las canciones de éxito son más cortas</h2>
+  <div class="grid g-wide">
+    <figure><img src="img/histograma_general.png" alt="Histograma de la duración"><figcaption>Mediana de <b>215 s</b> (≈ 3:35). Distribución con cola a la derecha: pocas canciones pasan de 5 minutos.</figcaption></figure>
+    <figure><img src="img/dispersion_anio_duracion.png" alt="Duración por año"><figcaption>La media baja de <b>~233 s en 2005</b> a <b>~200 s desde 2019</b>. Correlación de Spearman año–duración: <b>−0,29</b>.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 10 · GÉNERO -->
+<section class="slide">
+  <div class="kicker">07 · Gráficas — género y letra explícita</div>
+  <h2>El pop manda; lo explícito crece</h2>
+  <div class="grid g-wide">
+    <figure><img src="img/barras_genero.png" alt="Canciones por género"><figcaption><b>Pop: 908 de 2.100</b> (43 %), seguido de Rap/Hip Hop (287), Dance (236) y Alternativo (229).</figcaption></figure>
+    <figure><img src="img/barras_explicita.png" alt="Canciones con letra explícita"><figcaption>El <b>18 %</b> tiene letra explícita. Por año pasa de ~10 % antes de 2015 a un máximo del <b>34 % en 2020</b>.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 11 · POPULARIDAD -->
+<section class="slide">
+  <div class="kicker">07 · Gráficas — popularidad y correlaciones</div>
+  <h2>Qué variables se mueven juntas</h2>
+  <div class="grid g2">
+    <figure><img src="img/dispersion_artista_fans_popularidad_deezer.png" alt="Fans del artista frente a popularidad"><figcaption>Más fans del artista, más popularidad de la canción en Deezer (Spearman <b>0,45</b>).</figcaption></figure>
+    <figure><img src="img/mapa_calor_correlaciones.png" alt="Mapa de calor de correlaciones"><figcaption><b>posición–pico 0,83</b> (lógico). <b>año–popularidad 0,37</b>: Deezer mide la popularidad de hoy, y favorece a lo reciente.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 12 · OUTLIERS -->
+<section class="slide">
+  <div class="kicker">07 · Gráficas — atípicos y estandarización</div>
+  <h2>Valores atípicos con boxplot y z-score</h2>
+  <div class="grid g-wide">
+    <div class="card">
+      <h3>Estandarización</h3>
+      <ul>
+        <li><code>z = (valor − media) / desviación</code> en duración, popularidad, semanas y fans.</li>
+        <li><code>artista_fans</code> va de 79 a 24 millones → se usa <b>log10</b> antes de estandarizar.</li>
+        <li>Atípico si <code>|z| &gt; 3</code>.</li>
+      </ul>
+      <h3 style="margin-top:1em">Estadística descriptiva</h3>
+      <table>
+        <tr><th>Variable</th><th class="r">Media</th><th class="r">Mediana</th></tr>
+        <tr><td>duración (s)</td><td class="r">219,8</td><td class="r">215</td></tr>
+        <tr><td>popularidad Deezer</td><td class="r">696.003</td><td class="r">745.278</td></tr>
+        <tr><td>fans artista</td><td class="r">4,24 M</td><td class="r">1,51 M</td></tr>
+      </table>
+      <p class="note">Media muy por encima de la mediana en fans → distribución muy asimétrica.</p>
+    </div>
+    <figure><img src="img/boxplot_popularidad_deezer.png" alt="Boxplot de la popularidad en Deezer"><figcaption>Popularidad en Deezer: todos los atípicos están por <b>abajo</b> (&lt; 180.000 puntos): canciones que hoy casi no se escuchan en Deezer.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 13 · RESPUESTAS -->
+<section class="slide">
+  <div class="kicker">08 · Conclusión</div>
+  <h2>Respuestas a las preguntas</h2>
+  <div class="stats">
+    <div class="card"><div class="num">1.016</div><div class="lbl">artistas distintos</div></div>
+    <div class="card"><div class="num">52</div><div class="lbl">entradas de Ed Sheeran</div></div>
+    <div class="card"><div class="num">431</div><div class="lbl">canciones en más de un año</div></div>
+    <div class="card"><div class="num">22</div><div class="lbl">reentradas tras salir de la lista</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Canciones más longevas (años en la lista)</h3>
+      <table>
+        <tr><td>Mr Brightside — The Killers</td><td class="r"><b>10</b> (2016–2025)</td></tr>
+        <tr><td>All I Want for Christmas Is You — Mariah Carey</td><td class="r"><b>8</b></td></tr>
+        <tr><td>Perfect — Ed Sheeran</td><td class="r"><b>8</b></td></tr>
+        <tr><td>Someone You Loved — Lewis Capaldi</td><td class="r"><b>7</b></td></tr>
+        <tr><td>Last Christmas — Wham!</td><td class="r"><b>7</b></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Reentradas</h3>
+      <p>Las que vuelven años después son <b>clásicos navideños</b> (Mariah Carey, The Pogues) y temas que se hacen virales de nuevo: <i>Another Love</i>, <i>Do I Wanna Know</i>, <i>Dog Days Are Over</i>, <i>Don't Stop Believin'</i>.</p>
+      <p style="margin-top:.6em">En 2025 hay canciones de <b>1977</b>: tres de Fleetwood Mac, 48 años después de salir.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · CONCLUSIÓN -->
+<section class="slide">
+  <div class="kicker">08 · Conclusión</div>
+  <h2>Lo que hemos aprendido</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Sobre la música</h3>
+      <ul>
+        <li>Las listas están muy <b>concentradas</b>: pocos artistas (Ed Sheeran) y pocos sellos de las grandes discográficas.</li>
+        <li>Los éxitos son <b>~30 s más cortos</b> que en 2005, sobre todo desde el streaming (2019).</li>
+        <li>El <b>pop</b> domina y el contenido <b>explícito</b> pasa de ~10–15 % a más del 20 %.</li>
+        <li>Desde 2022 las listas se llenan de <b>catálogo antiguo</b>: más del 30 % de las canciones tienen 2 años o más.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Sobre el proceso</h3>
+      <ul>
+        <li>Combinar fuentes da preguntas nuevas, pero obliga a <b>validar la unión</b>: sin control, la API devolvía karaokes y covers.</li>
+        <li>Los datos de la API son <b>de hoy</b>: sirven para describir, no para comparar la popularidad de 2005.</li>
+        <li>Mejor <b>vaciar e imputar</b> con criterio que borrar filas: se conservan las 2.100.</li>
+        <li>Trabajo en Git con <b>issues + rama por issue</b> y pull requests a <code>main</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">Repositorio: github.com/Alexnegre05/Proyecto-obtencion-de-datos-y-EDA · Datos de Deezer obtenidos el 19/11/2026</p>
+</section>
+
+</div>
+
+<button class="navbtn prev" aria-label="Anterior">‹</button>
+<button class="navbtn next" aria-label="Siguiente">›</button>
+<div class="bar" id="bar"></div>
+<div class="ctr" id="ctr"></div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=parseInt(location.hash.slice(1))||0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    document.getElementById('bar').style.width=((i+1)/slides.length*100)+'%';
+    document.getElementById('ctr').textContent=(i+1)+' / '+slides.length;
+    history.replaceState(null,'','#'+i);
+  }
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(i+1)}
+    if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(i-1)}
+    if(e.key==='Home')show(0); if(e.key==='End')show(slides.length-1);
+    if(e.key==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  });
+  document.querySelector('.prev').onclick=()=>show(i-1);
+  document.querySelector('.next').onclick=()=>show(i+1);
+  let x0=null;
+  addEventListener('touchstart',e=>x0=e.touches[0].clientX);
+  addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40)show(i+(d<0?1:-1));x0=null});
+  show(i);
+</script>
+</body>
+</html>
