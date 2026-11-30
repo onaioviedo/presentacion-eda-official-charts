@@ -318,11 +318,27 @@
   <p class="note">Top 100 de cada año. Los ejes Y no tienen la misma escala (máx. 23 y 21 canciones por barra).</p>
 </section>
 
-<!-- 9c · superpuesto -->
+<!-- 9c · boxplot duración por género -->
 <section class="slide">
-  <div class="kicker">07 · Gráficas — duración 2005 vs 2025, misma escala</div>
-  <h2>Los dos años en el mismo gráfico</h2>
-  <figure style="flex:1"><img src="img/histograma_2005_vs_2025.png" alt="Histograma superpuesto de la duración en 2005 y 2025"><figcaption>Barras de 15 s y misma escala para los dos años. En <b style="color:#e0483b">2025</b> hay muchas más canciones por debajo de los <b>3 minutos</b> (línea de puntos); en <b style="color:#257de0">2005</b> el pico está en 3:30–3:45. Las líneas discontinuas marcan la mediana: <b>221 s → 208 s</b>.</figcaption></figure>
+  <div class="kicker">07 · Gráficas — duración por género</div>
+  <h2>El rock dura más; el dance, menos</h2>
+  <div class="grid g-wide" style="grid-template-columns:1.9fr 1fr">
+    <figure style="align-self:stretch"><img src="img/boxplot_duracion_genero.png" alt="Diagrama de cajas de la duración por género"><figcaption>Géneros con 20 canciones o más, ordenados por mediana. Entre paréntesis, nº de canciones. Puntos rojos: valores atípicos.</figcaption></figure>
+    <div class="card">
+      <h3>Mediana por género</h3>
+      <table>
+        <tr><td>Rock</td><td class="r"><b>249 s</b></td></tr>
+        <tr><td>R&amp;B</td><td class="r">231 s</td></tr>
+        <tr><td>Rap/Hip Hop</td><td class="r">219 s</td></tr>
+        <tr><td>Pop</td><td class="r">218 s</td></tr>
+        <tr><td>Alternativo</td><td class="r">211 s</td></tr>
+        <tr><td>Electro</td><td class="r">209 s</td></tr>
+        <tr><td>Dance</td><td class="r"><b>199 s</b></td></tr>
+      </table>
+      <p style="margin-top:.8em">Casi <b>50 s</b> entre rock y dance. El pop tiene muchos atípicos largos (5–8 min) por ser el género con más canciones (885).</p>
+      <p class="note">Sin las 111 filas imputadas ni el género "desconocido", para no meter la mediana rellenada.</p>
+    </div>
+  </div>
 </section>
 
 <!-- 10 · GÉNERO -->
